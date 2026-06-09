@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cowork Tasks</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --border: #2a2a32;
+    --accent: #7c6af7;
+    --accent-dim: rgba(124,106,247,0.15);
+    --text: #e8e8f0;
+    --text-dim: #888899;
+    --text-faint: #44444f;
+    --green: #2dd4a0;
+    --yellow: #f5c542;
+    --blue: #60aaff;
+    --red: #f06060;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 28px; border-bottom: 1px solid var(--border);
+    background: var(--surface); height: 58px;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: -.3px; }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .header-actions { display: flex; gap: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px; border-radius: 7px; border: none;
+    font-family: inherit; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all .15s;
+  }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #8f7ef9; }
+  .btn-ghost { background: var(--surface2); color: var(--text-dim); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+  .btn-src { border: 1px solid var(--border); background: var(--surface2); }
+  .btn-gmail { color: #f08080; border-color: rgba(234,67,53,.3); background: rgba(234,67,53,.08); }
+  .btn-gmail:hover:not(:disabled) { background: rgba(234,67,53,.18); color: #ea4335; }
+  .btn-slack { color: #f06090; border-color: rgba(224,30,90,.3); background: rgba(224,30,90,.08); }
+  .btn-slack:hover:not(:disabled) { background: rgba(224,30,90,.18); color: #e01e5a; }
+
+  .app { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 58px); }
+
+  aside {
+    width: 210px; flex-shrink: 0;
+    background: var(--surface); border-right: 1px solid var(--border);
+    padding: 18px 12px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .aside-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 1px;
+    color: var(--text-faint); text-transform: uppercase;
+    padding: 8px 8px 4px;
+  }
+  .nav-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-radius: 7px;
+    cursor: pointer; color: var(--text-dim); font-size: 13.5px;
+    transition: all .12s;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--accent-dim); color: var(--accent); }
+  .nav-left { display: flex; align-items: center; gap: 8px; }
+  .status-pip { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .pip-all        { background: var(--accent); }
+  .pip-todo       { background: var(--text-faint); }
+  .pip-inprogress { background: var(--blue); }
+  .pip-done       { background: var(--green); }
+  .pip-high       { background: var(--red); }
+
+  .badge {
+    font-size: 11px; font-weight: 600; border-radius: 99px;
+    padding: 1px 7px; min-width: 20px; text-align: center;
+    background: var(--surface2); color: var(--text-dim); border: 1px solid var(--border);
+  }
+  .badge.accent { background: var(--accent-dim); color: var(--accent); border-color: transparent; }
+  .badge.blue   { background: rgba(96,170,255,.12); color: var(--blue); border-color: transparent; }
+  .badge.green  { background: rgba(45,212,160,.12); color: var(--green); border-color: transparent; }
+  .badge.red    { background: rgba(240,96,96,.12); color: var(--red); border-color: transparent; }
+
+  main { flex: 1; overflow-y: auto; padding: 26px 30px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+  .page-title { font-size: 21px; font-weight: 600; letter-spacing: -.4px; }
+  .page-sub { color: var(--text-dim); font-size: 13px; margin-top: 3px; }
+
+  .stats-bar { display: flex; gap: 10px; margin-bottom: 22px; }
+  .stat { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 600; letter-spacing: -.5px; }
+  .stat-label { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  .scan-strip { display: flex; gap: 10px; margin-bottom: 22px; }
+  .scan-card {
+    flex: 1; border-radius: var(--radius); border: 1px solid var(--border);
+    background: var(--surface); padding: 13px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; transition: border-color .15s;
+  }
+  .scan-card:hover { border-color: var(--accent); }
+  .scan-card.scanning { border-color: var(--accent); opacity: .7; cursor: not-allowed; }
+  .scan-left { display: flex; align-items: center; gap: 11px; }
+  .scan-icon { font-size: 18px; }
+  .scan-label { font-size: 13px; font-weight: 500; }
+  .scan-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  /* toast notification */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 11px 18px;
+    font-size: 13px; color: var(--text);
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    transition: transform .3s cubic-bezier(.4,0,.2,1), opacity .3s;
+    opacity: 0; z-index: 100; white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast.success { border-color: var(--green); color: var(--green); }
+  .toast.error   { border-color: var(--red);   color: var(--red); }
+
+  /* spinner */
+  .spinner {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid rgba(124,106,247,.2);
+    border-top-color: var(--accent);
+    animation: spin .7s linear infinite; display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .add-task-row { display: flex; gap: 8px; margin-bottom: 20px; }
+  .task-input {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 13px;
+    color: var(--text); font-family: inherit; font-size: 14px;
+    outline: none; transition: border-color .15s;
+  }
+  .task-input:focus { border-color: var(--accent); }
+  .task-input::placeholder { color: var(--text-faint); }
+
+  .task-group { margin-bottom: 26px; }
+  .group-header {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: .9px;
+    text-transform: uppercase; color: var(--text-faint);
+    margin-bottom: 10px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .group-count {
+    background: var(--surface2); border-radius: 99px;
+    padding: 1px 7px; font-size: 11px; color: var(--text-dim); border: 1px solid var(--border);
+  }
+
+  .task-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 13px 15px;
+    margin-bottom: 7px; display: flex; align-items: flex-start; gap: 11px;
+    transition: border-color .15s, background .15s, opacity .2s;
+    animation: fadeIn .25s ease;
+    border-left-width: 3px;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+  .task-card:hover { border-color: #3a3a48; background: var(--surface2); }
+  .task-card.status-todo       { border-left-color: var(--border); }
+  .task-card.status-inprogress { border-left-color: var(--blue); }
+  .task-card.status-done       { border-left-color: var(--green); opacity: .45; }
+  .task-card.status-done .task-title { text-decoration: line-through; color: var(--text-dim); }
+
+  .task-body { flex: 1; min-width: 0; }
+  .task-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 7px; line-height: 1.4; }
+  .task-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+  .status-select {
+    appearance: none; -webkit-appearance: none;
+    border: none; outline: none; cursor: pointer;
+    font-family: inherit; font-size: 11.5px; font-weight: 600;
+    border-radius: 99px; padding: 3px 20px 3px 9px;
+    transition: all .12s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath fill='%23666' d='M0 0l4 5 4-5z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 6px center;
+  }
+  .status-select.todo       { background-color: rgba(68,68,79,.35); color: var(--text-dim); }
+  .status-select.inprogress { background-color: rgba(96,170,255,.14); color: var(--blue); }
+  .status-select.done       { background-color: rgba(45,212,160,.14); color: var(--green); }
+  .status-select option { background: #1e1e24; color: var(--text); }
+
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 500;
+  }
+  .tag-gmail  { background: rgba(234,67,53,.1); color: #f08080; }
+  .tag-slack  { background: rgba(224,30,90,.1); color: #f06090; }
+  .tag-manual { background: rgba(124,106,247,.1); color: #a99df9; }
+  .tag-high   { background: rgba(240,96,96,.1); color: var(--red); }
+  .tag-medium { background: rgba(245,197,66,.1); color: var(--yellow); }
+  .tag-low    { background: rgba(45,212,160,.1); color: var(--green); }
+
+  .task-actions { display: flex; gap: 5px; opacity: 0; transition: opacity .15s; flex-shrink: 0; }
+  .task-card:hover .task-actions { opacity: 1; }
+  .icon-btn {
+    width: 26px; height: 26px; border-radius: 6px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text-dim); cursor: pointer; font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .12s;
+  }
+  .icon-btn:hover { border-color: var(--red); color: var(--red); }
+
+  .empty { text-align: center; padding: 44px 0; color: var(--text-dim); }
+  .empty-icon { font-size: 32px; margin-bottom: 10px; }
+  .empty-title { font-size: 15px; font-weight: 500; }
+  .empty-sub { font-size: 13px; color: var(--text-faint); margin-top: 5px; }
+
+  /* snippet panel */
+  .snippet-panel {
+    position: fixed; right: 0; top: 58px; bottom: 0; width: 350px;
+    background: var(--surface); border-left: 1px solid var(--border);
+    transform: translateX(100%); transition: transform .25s cubic-bezier(.4,0,.2,1);
+    z-index: 10; display: flex; flex-direction: column;
+  }
+  .snippet-panel.open { transform: translateX(0); }
+  .panel-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-title { font-size: 14px; font-weight: 600; }
+  .panel-body { flex: 1; overflow-y: auto; padding: 14px 18px; }
+  .snippet-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 11px 13px; margin-bottom: 9px;
+    transition: border-color .12s;
+  }
+  .snippet-item:hover { border-color: var(--accent); }
+  .snippet-from { font-size: 11.5px; font-weight: 600; color: var(--text-dim); margin-bottom: 4px; }
+  .snippet-text { font-size: 12.5px; color: var(--text); line-height: 1.5; }
+  .snippet-suggested { margin-top: 7px; font-size: 12px; color: var(--accent); font-style: italic; }
+  .snippet-add { margin-top: 8px; display: flex; align-items: center; gap: 8px; }
+  .snippet-item.added { opacity: .4; pointer-events: none; }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><div class="logo-dot"></div>Cowork Tasks</div>
+  <div class="header-actions">
+    <button class="btn btn-src btn-gmail" id="btn-gmail" onclick="scanSource('gmail')">✉ Scan Gmail</button>
+    <button class="btn btn-src btn-slack" id="btn-slack" onclick="scanSource('slack')"># Scan Slack</button>
+    <button class="btn btn-primary" onclick="openAddTask()">+ New Task</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside>
+    <div class="aside-label">Status</div>
+    <div class="nav-item active" onclick="setView('all',this)">
+      <div class="nav-left"><div class="status-pip pip-all"></div>All Tasks</div>
+      <span class="badge accent" id="badge-all">0</span>
+    </div>
+    <div class="nav-item" onclick="setView('todo',this)">
+      <div class="nav-left"><div class="status-pip pip-todo"></div>To Do</div>
+      <span class="badge" id="badge-todo">0</span>
+    </div>
+    <div class="nav-item" onclick="setView('inprogress',this)">
+      <div class="nav-left"><div class="status-pip pip-inprogress"></div>In Progress</div>
+      <span class="badge blue" id="badge-inprogress">0</span>
+    </div>
+    <div class="nav-item" onclick="setView('done',this)">
+      <div class="nav-left"><div class="status-pip pip-done"></div>Done</div>
+      <span class="badge green" id="badge-done">0</span>
+    </div>
+    <div class="aside-label" style="margin-top:10px">Priority</div>
+    <div class="nav-item" onclick="setView('high',this)">
+      <div class="nav-left"><div class="status-pip pip-high"></div>High Priority</div>
+      <span class="badge red" id="badge-high">0</span>
+    </div>
+  </aside>
+
+  <main>
+    <div class="page-header">
+      <div>
+        <div class="page-title" id="view-title">All Tasks</div>
+        <div class="page-sub" id="view-sub">Everything across all statuses</div>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat"><div class="stat-num" id="s-total">0</div><div class="stat-label">Total</div></div>
+      <div class="stat"><div class="stat-num" id="s-todo" style="color:var(--text-dim)">0</div><div class="stat-label">To Do</div></div>
+      <div class="stat"><div class="stat-num" id="s-prog" style="color:var(--blue)">0</div><div class="stat-label">In Progress</div></div>
+      <div class="stat"><div class="stat-num" id="s-done" style="color:var(--green)">0</div><div class="stat-label">Done</div></div>
+    </div>
+
+    <div class="scan-strip">
+      <div class="scan-card" id="card-gmail" onclick="scanSource('gmail')">
+        <div class="scan-left">
+          <div class="scan-icon">✉️</div>
+          <div><div class="scan-label">Gmail</div><div class="scan-sub" id="gmail-sub">Find action items in your inbox</div></div>
+        </div>
+        <span id="gmail-arrow" style="color:var(--text-faint)">→</span>
+      </div>
+      <div class="scan-card" id="card-slack" onclick="scanSource('slack')">
+        <div class="scan-left">
+          <div class="scan-icon">#</div>
+          <div><div class="scan-label">Slack</div><div class="scan-sub" id="slack-sub">Extract tasks from channels & DMs</div></div>
+        </div>
+        <span id="slack-arrow" style="color:var(--text-faint)">→</span>
+      </div>
+    </div>
+
+    <div class="add-task-row" id="add-row" style="display:none">
+      <input class="task-input" id="task-input" placeholder="Type a task and press Enter…" onkeydown="if(event.key==='Enter')addManualTask()"/>
+      <button class="btn btn-primary" onclick="addManualTask()">Add</button>
+      <button class="btn btn-ghost" onclick="closeAddTask()">✕</button>
+    </div>
+
+    <div id="task-list"></div>
+  </main>
+</div>
+
+<!-- Snippet panel -->
+<div class="snippet-panel" id="snippet-panel">
+  <div class="panel-header">
+    <div class="panel-title" id="panel-title">Suggested Tasks</div>
+    <button class="btn btn-ghost" onclick="closePanel()" style="padding:4px 9px">✕</button>
+  </div>
+  <div class="panel-body" id="panel-body"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────
+let tasks = [];
+let currentView = 'all';
+let uid = 1;
+let scanning = false;
+
+const STATUSES = ['todo','inprogress','done'];
+const STATUS_LABELS = { todo:'To Do', inprogress:'In Progress', done:'Done' };
+
+// ── Toast ─────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' '+type : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 3000);
+}
+
+// ── Task CRUD ─────────────────────────────────────────────────────
+function addTask(title, source, priority='medium', context='', status='todo') {
+  tasks.unshift({ id: uid++, title, source, priority, context, status });
+  renderAll();
+}
+function setStatus(id, status) {
+  const t = tasks.find(x => x.id === id);
+  if (t) { t.status = status; renderAll(); }
+}
+function deleteTask(id) {
+  tasks = tasks.filter(x => x.id !== id);
+  renderAll();
+}
+
+// ── Render ────────────────────────────────────────────────────────
+function getVisible() {
+  if (currentView === 'all')  return [...tasks];
+  if (currentView === 'high') return tasks.filter(t => t.priority === 'high');
+  return tasks.filter(t => t.status === currentView);
+}
+
+function renderAll() { updateBadges(); renderTasks(); }
+
+function updateBadges() {
+  const s = (id, n) => { const e = document.getElementById(id); if(e) e.textContent = n; };
+  s('badge-all',        tasks.length);
+  s('badge-todo',       tasks.filter(t=>t.status==='todo').length);
+  s('badge-inprogress', tasks.filter(t=>t.status==='inprogress').length);
+  s('badge-done',       tasks.filter(t=>t.status==='done').length);
+  s('badge-high',       tasks.filter(t=>t.priority==='high'&&t.status!=='done').length);
+  s('s-total', tasks.length);
+  s('s-todo',  tasks.filter(t=>t.status==='todo').length);
+  s('s-prog',  tasks.filter(t=>t.status==='inprogress').length);
+  s('s-done',  tasks.filter(t=>t.status==='done').length);
+}
+
+function renderTasks() {
+  const list = document.getElementById('task-list');
+  const visible = getVisible();
+  if (!visible.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">✨</div><div class="empty-title">Nothing here yet</div><div class="empty-sub">Scan Gmail or Slack to auto-create tasks, or add one manually.</div></div>`;
+    return;
+  }
+  let html = '';
+  if (currentView === 'all' || currentView === 'high') {
+    for (const s of STATUSES) {
+      const group = visible.filter(t => t.status === s);
+      if (!group.length) continue;
+      html += `<div class="task-group"><div class="group-header">${STATUS_LABELS[s]} <span class="group-count">${group.length}</span></div>${group.map(taskCard).join('')}</div>`;
+    }
+  } else {
+    html = visible.map(taskCard).join('');
+  }
+  list.innerHTML = html;
+}
+
+function taskCard(t) {
+  const srcCls = {gmail:'tag-gmail',slack:'tag-slack',manual:'tag-manual'}[t.source]||'tag-manual';
+  const srcLbl = {gmail:'✉ Gmail',slack:'# Slack',manual:'✏ Manual'}[t.source]||t.source;
+  const priCls = {high:'tag-high',medium:'tag-medium',low:'tag-low'}[t.priority]||'tag-medium';
+  const priLbl = {high:'● High',medium:'● Medium',low:'● Low'}[t.priority];
+  return `<div class="task-card status-${t.status}">
+    <div class="task-body">
+      <div class="task-title">${esc(t.title)}</div>
+      <div class="task-meta">
+        <select class="status-select ${t.status}" onchange="setStatus(${t.id},this.value);this.className='status-select '+this.value">
+          <option value="todo"       ${t.status==='todo'?'selected':''}>To Do</option>
+          <option value="inprogress" ${t.status==='inprogress'?'selected':''}>In Progress</option>
+          <option value="done"       ${t.status==='done'?'selected':''}>Done</option>
+        </select>
+        <span class="tag ${srcCls}">${srcLbl}</span>
+        <span class="tag ${priCls}">${priLbl}</span>
+        ${t.context?`<span style="font-size:11px;color:var(--text-faint);cursor:help" title="${esc(t.context)}">💬</span>`:''}
+      </div>
+    </div>
+    <div class="task-actions">
+      <div class="icon-btn" onclick="deleteTask(${t.id})">🗑</div>
+    </div>
+  </div>`;
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── View ──────────────────────────────────────────────────────────
+const viewMeta = {
+  all:        ['All Tasks',       'Everything across all statuses'],
+  todo:       ['To Do',           'Tasks waiting to be started'],
+  inprogress: ['In Progress',     "Tasks you're actively working on"],
+  done:       ['Done',            'Completed tasks'],
+  high:       ['High Priority',   'Tasks that need attention first'],
+};
+function setView(v, el) {
+  currentView = v;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const [title, sub] = viewMeta[v] || [v,''];
+  document.getElementById('view-title').textContent = title;
+  document.getElementById('view-sub').textContent   = sub;
+  renderTasks();
+}
+
+// ── Add task ──────────────────────────────────────────────────────
+function openAddTask() {
+  document.getElementById('add-row').style.display = 'flex';
+  document.getElementById('task-input').focus();
+}
+function closeAddTask() {
+  document.getElementById('add-row').style.display = 'none';
+  document.getElementById('task-input').value = '';
+}
+function addManualTask() {
+  const v = document.getElementById('task-input').value.trim();
+  if (!v) return;
+  addTask(v, 'manual', 'medium');
+  document.getElementById('task-input').value = '';
+  closeAddTask();
+  showToast('Task added', 'success');
+}
+
+// ── Scan ──────────────────────────────────────────────────────────
+function setScanState(source, active) {
+  scanning = active;
+  const btnId  = source === 'gmail' ? 'btn-gmail' : 'btn-slack';
+  const cardId = source === 'gmail' ? 'card-gmail' : 'card-slack';
+  const subId  = source === 'gmail' ? 'gmail-sub'  : 'slack-sub';
+  const arrId  = source === 'gmail' ? 'gmail-arrow': 'slack-arrow';
+  const btn    = document.getElementById(btnId);
+  const card   = document.getElementById(cardId);
+  const sub    = document.getElementById(subId);
+  const arr    = document.getElementById(arrId);
+
+  if (active) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Scanning…`;
+    card.classList.add('scanning');
+    card.onclick = null;
+    sub.textContent = 'Claude is reading your messages…';
+    arr.innerHTML = `<span class="spinner"></span>`;
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = source === 'gmail' ? '✉ Scan Gmail' : '# Scan Slack';
+    card.classList.remove('scanning');
+    card.onclick = () => scanSource(source);
+    sub.textContent = source === 'gmail' ? 'Find action items in your inbox' : 'Extract tasks from channels & DMs';
+    arr.textContent = '→';
+  }
+}
+
+async function scanSource(source) {
+  if (scanning) return;
+  setScanState(source, true);
+  closePanel();
+
+  try {
+    const items = await callClaudeForTasks(source);
+    setScanState(source, false);
+    if (items.length > 0) {
+      showSnippets(source, items);
+    } else {
+      showToast(`No action items found in ${source === 'gmail' ? 'Gmail' : 'Slack'}`, '');
+    }
+  } catch (e) {
+    setScanState(source, false);
+    showToast(`Could not reach ${source === 'gmail' ? 'Gmail' : 'Slack'} — check your connection`, 'error');
+    console.error(e);
+  }
+}
+
+async function callClaudeForTasks(source) {
+  const isMail = source === 'gmail';
+  const mcpUrl = isMail
+    ? 'https://gmailmcp.googleapis.com/mcp/v1'
+    : 'https://mcp.slack.com/mcp';
+  const mcpName = isMail ? 'gmail-mcp' : 'slack-mcp';
+  const systemPrompt = isMail
+    ? `You are connected to Gmail. Use search_threads to fetch the 5 most recent emails, then extract action items. Return ONLY valid JSON array, no markdown fences:\n[{"from":"sender","subject":"subject","snippet":"brief context","task":"task title","priority":"high|medium|low"}]\nIf none found return [].`
+    : `You are connected to Slack. Use tools to read recent channel messages and DMs, then extract action items. Return ONLY valid JSON array, no markdown fences:\n[{"channel":"name","snippet":"brief context","task":"task title","priority":"high|medium|low"}]\nIf none found return [].`;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
+
+  let res;
+  try {
+    res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: `Scan and extract action items from my ${isMail ? 'Gmail inbox' : 'Slack messages'}.` }],
+        mcp_servers: [{ type: 'url', url: mcpUrl, name: mcpName }]
+      })
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (!res.ok) throw new Error(`API ${res.status}`);
+  const data = await res.json();
+
+  // Extract text from response
+  const text = (data.content || [])
+    .filter(b => b.type === 'text')
+    .map(b => b.text)
+    .join('');
+
+  const s = text.indexOf('['), e = text.lastIndexOf(']');
+  if (s === -1 || e === -1) return [];
+  return JSON.parse(text.slice(s, e + 1));
+}
+
+// ── Panel ─────────────────────────────────────────────────────────
+function closePanel() { document.getElementById('snippet-panel').classList.remove('open'); }
+
+function showSnippets(source, items) {
+  const panel = document.getElementById('snippet-panel');
+  const body  = document.getElementById('panel-body');
+  document.getElementById('panel-title').textContent =
+    source === 'gmail' ? '✉ Gmail — Suggested Tasks' : '# Slack — Suggested Tasks';
+
+  panel._items  = items;
+  panel._source = source;
+
+  body.innerHTML = items.map((item, i) => {
+    const from   = esc(item.from || item.channel || 'Unknown');
+    const priCls = {high:'tag-high',medium:'tag-medium',low:'tag-low'}[item.priority]||'tag-medium';
+    const priLbl = {high:'● High',medium:'● Medium',low:'● Low'}[item.priority]||'● Medium';
+    return `<div class="snippet-item" id="sn-${i}">
+      <div class="snippet-from">${from}</div>
+      <div class="snippet-text">${esc(item.snippet||'')}</div>
+      <div class="snippet-suggested">→ ${esc(item.task||'Unnamed task')}</div>
+      <div class="snippet-add">
+        <span class="tag ${priCls}">${priLbl}</span>
+        <button class="btn btn-primary" style="font-size:12px;padding:5px 10px" onclick="addSnippet(${i},'${source}')">Add Task</button>
+      </div>
+    </div>`;
+  }).join('') + `
+  <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+    <button class="btn btn-primary" style="width:100%" onclick="addAllSnippets()">+ Add All (${items.length})</button>
+  </div>`;
+
+  panel.classList.add('open');
+}
+
+function addSnippet(idx, source) {
+  const panel = document.getElementById('snippet-panel');
+  const item  = panel._items[idx];
+  if (!item) return;
+  addTask(item.task||'Unnamed task', source, item.priority||'medium', item.snippet||'');
+  const el = document.getElementById(`sn-${idx}`);
+  if (el) { el.classList.add('added'); el.querySelector('button').textContent = '✓ Added'; }
+  showToast('Task added', 'success');
+}
+
+function addAllSnippets() {
+  const panel = document.getElementById('snippet-panel');
+  (panel._items||[]).forEach(item =>
+    addTask(item.task||'Unnamed task', panel._source, item.priority||'medium', item.snippet||'')
+  );
+  closePanel();
+  showToast(`${panel._items.length} tasks added`, 'success');
+}
+
+// ── Seed demo tasks ───────────────────────────────────────────────
+function seedDemo() {
+  const demos = [
+    { title: 'Review Q3 budget proposal and send feedback', source: 'gmail', priority: 'high',   context: 'From: finance@company.com — Please review the attached Q3 proposal by Friday.' },
+    { title: 'Update the onboarding doc with new steps',    source: 'slack', priority: 'medium', context: '#team-docs: Can someone update the onboarding doc? The steps are outdated.' },
+    { title: 'Schedule sync with design team',              source: 'slack', priority: 'medium', context: '@you: Hey, we need a sync this week to align on the new dashboard designs.' },
+    { title: 'Reply to client re: project timeline',        source: 'gmail', priority: 'high',   context: 'From: client@acme.com — Following up on the timeline we discussed.' },
+    { title: 'Fix login bug on staging environment',        source: 'manual', priority: 'high',  context: '' },
+    { title: 'Write release notes for v2.4',                source: 'manual', priority: 'low',   context: '' },
+  ];
+  demos.forEach((d, i) => {
+    const status = i < 2 ? 'todo' : i < 4 ? 'inprogress' : 'todo';
+    addTask(d.title, d.source, d.priority, d.context, status);
+  });
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+seedDemo();
+renderAll();
+</script>
+</body>
+</html>
